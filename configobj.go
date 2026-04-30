@@ -943,6 +943,46 @@ var (
 	sectionRe = regexp.MustCompile(`^(\s*)((?:\[\s*)+)((?:"\s*\S.*?\s*")|(?:'\s*\S.*?\s*')|(?:[^'"\s].*?))((?:\s*\])+)\s*(\#.*)?$`)
 )
 
+// ConfigObj mirrors Python's ConfigObj(infile) constructor shape while
+// preserving Go-style error returns.
+func ConfigObj(infile any) (*Config, error) {
+	return ConfigObjWithOptions(infile, Options{})
+}
+
+// ConfigObjWithOptions accepts the same input forms as ConfigObj and applies
+// parsing options consistently across them.
+func ConfigObjWithOptions(infile any, opts Options) (*Config, error) {
+	switch v := infile.(type) {
+	case nil:
+		return LoadFromMapWithOptions(nil, opts)
+	case *Config:
+		if v == nil {
+			return LoadFromMapWithOptions(nil, opts)
+		}
+		return CloneConfigWithOptions(v, opts)
+	case Config:
+		return CloneConfigWithOptions(&v, opts)
+	case map[string]string:
+		converted := make(map[string]any, len(v))
+		for key, value := range v {
+			converted[key] = value
+		}
+		return LoadFromMapWithOptions(converted, opts)
+	case map[string]any:
+		return LoadFromMapWithOptions(v, opts)
+	case []string:
+		return LoadLinesWithOptions(v, opts)
+	case []byte:
+		return LoadReaderWithOptions(bytes.NewReader(v), opts)
+	case string:
+		return LoadWithOptions(v, opts)
+	case io.Reader:
+		return LoadReaderWithOptions(v, opts)
+	default:
+		return nil, fmt.Errorf("unsupported ConfigObj input type %T", infile)
+	}
+}
+
 func Load(path string) (*Config, error) {
 	return LoadWithOptions(path, Options{})
 }

@@ -511,6 +511,81 @@ func TestLoadFromMap(t *testing.T) {
 	}
 }
 
+func TestConfigObjConstructorVariants(t *testing.T) {
+	t.Run("nil creates empty config", func(t *testing.T) {
+		cfg, err := ConfigObj(nil)
+		if err != nil {
+			t.Fatalf("ConfigObj(nil): %v", err)
+		}
+		if cfg == nil || cfg.root == nil {
+			t.Fatalf("expected empty config, got %#v", cfg)
+		}
+	})
+
+	t.Run("lines", func(t *testing.T) {
+		cfg, err := ConfigObj([]string{"[s]", "key = one"})
+		if err != nil {
+			t.Fatalf("ConfigObj(lines): %v", err)
+		}
+		if got, ok := cfg.Section("s").Get("key"); !ok || got != "one" {
+			t.Fatalf("key=%q ok=%v", got, ok)
+		}
+	})
+
+	t.Run("string map", func(t *testing.T) {
+		cfg, err := ConfigObj(map[string]string{"key": "value"})
+		if err != nil {
+			t.Fatalf("ConfigObj(map[string]string): %v", err)
+		}
+		if got, ok := cfg.Section("").Get("key"); !ok || got != "value" {
+			t.Fatalf("key=%q ok=%v", got, ok)
+		}
+	})
+
+	t.Run("any map", func(t *testing.T) {
+		cfg, err := ConfigObj(map[string]any{"s": map[string]any{"key": "value"}})
+		if err != nil {
+			t.Fatalf("ConfigObj(map[string]any): %v", err)
+		}
+		if got, ok := cfg.Section("s").Get("key"); !ok || got != "value" {
+			t.Fatalf("key=%q ok=%v", got, ok)
+		}
+	})
+
+	t.Run("reader", func(t *testing.T) {
+		cfg, err := ConfigObj(strings.NewReader("[s]\nkey = value\n"))
+		if err != nil {
+			t.Fatalf("ConfigObj(reader): %v", err)
+		}
+		if got, ok := cfg.Section("s").Get("key"); !ok || got != "value" {
+			t.Fatalf("key=%q ok=%v", got, ok)
+		}
+	})
+
+	t.Run("clone from config", func(t *testing.T) {
+		src, err := LoadReader(strings.NewReader("[s]\nkey = original\n"))
+		if err != nil {
+			t.Fatalf("LoadReader: %v", err)
+		}
+		clone, err := ConfigObj(src)
+		if err != nil {
+			t.Fatalf("ConfigObj(config): %v", err)
+		}
+		if err := clone.Section("s").SetAny("key", "changed"); err != nil {
+			t.Fatalf("clone SetAny: %v", err)
+		}
+		if got, _ := src.Section("s").Get("key"); got != "original" {
+			t.Fatalf("source changed: %q", got)
+		}
+	})
+}
+
+func TestConfigObjUnsupportedType(t *testing.T) {
+	if _, err := ConfigObj(123); err == nil {
+		t.Fatal("expected error for unsupported type")
+	}
+}
+
 func TestCloneConfig(t *testing.T) {
 	cfg, err := LoadReader(strings.NewReader("[s]\nkey = original\n"))
 	if err != nil {
