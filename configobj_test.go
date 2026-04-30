@@ -586,6 +586,47 @@ func TestConfigObjUnsupportedType(t *testing.T) {
 	}
 }
 
+func TestConfigIsMapLikeAtRoot(t *testing.T) {
+	cfg, err := ConfigObj(nil)
+	if err != nil {
+		t.Fatalf("ConfigObj(nil): %v", err)
+	}
+
+	cfg.Set("name", "alice")
+	if err := cfg.SetAny("items", []string{"a", "b"}); err != nil {
+		t.Fatalf("SetAny items: %v", err)
+	}
+	if err := cfg.SetAny("nested", map[string]any{"child": "leaf"}); err != nil {
+		t.Fatalf("SetAny nested: %v", err)
+	}
+
+	if got, ok := cfg.Get("name"); !ok || got != "alice" {
+		t.Fatalf("name=%q ok=%v", got, ok)
+	}
+	if got := cfg.AsList("items"); len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Fatalf("items=%v", got)
+	}
+	if !cfg.HasKey("name") {
+		t.Fatal("expected name key at root")
+	}
+
+	dict := cfg.Dict()
+	if dict["name"] != "alice" {
+		t.Fatalf("dict[name]=%v", dict["name"])
+	}
+	nested, ok := dict["nested"].(map[string]any)
+	if !ok || nested["child"] != "leaf" {
+		t.Fatalf("dict[nested]=%#v", dict["nested"])
+	}
+
+	if !cfg.Delete("name") {
+		t.Fatal("expected Delete(name)=true")
+	}
+	if _, ok := cfg.Get("name"); ok {
+		t.Fatal("expected deleted root key")
+	}
+}
+
 func TestCloneConfig(t *testing.T) {
 	cfg, err := LoadReader(strings.NewReader("[s]\nkey = original\n"))
 	if err != nil {

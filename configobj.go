@@ -1641,6 +1641,111 @@ func (c *Config) Sections() []string {
 	return out
 }
 
+func (c *Config) rootSection() *Section {
+	return c.Section("")
+}
+
+// Dict mirrors Python ConfigObj's top-level dict-like behaviour.
+func (c *Config) Dict() map[string]any {
+	return c.rootSection().Dict()
+}
+
+func (c *Config) Merge(indict map[string]any) {
+	c.rootSection().Merge(indict)
+}
+
+func (c *Config) Rename(oldkey, newkey string) error {
+	return c.rootSection().Rename(oldkey, newkey)
+}
+
+func (c *Config) Walk(fn func(*Section, string) (any, error), callOnSections, raiseErrors bool) (map[string]any, error) {
+	return c.rootSection().Walk(fn, callOnSections, raiseErrors)
+}
+
+func (c *Config) RestoreDefault(key string) (any, error) {
+	return c.rootSection().RestoreDefault(key)
+}
+
+func (c *Config) RestoreDefaults() {
+	c.rootSection().RestoreDefaults()
+}
+
+func (c *Config) Subsection(name string) *Section {
+	return c.rootSection().Subsection(name)
+}
+
+func (c *Config) Keys() []string {
+	return c.rootSection().Keys()
+}
+
+func (c *Config) HasKey(key string) bool {
+	return c.rootSection().HasKey(key)
+}
+
+func (c *Config) Get(key string) (string, bool) {
+	return c.rootSection().Get(key)
+}
+
+func (c *Config) GetValue(key string) (any, bool) {
+	return c.rootSection().GetValue(key)
+}
+
+func (c *Config) GetRaw(key string) (string, bool) {
+	return c.rootSection().GetRaw(key)
+}
+
+func (c *Config) GetAny(key string) (any, bool) {
+	return c.rootSection().GetAny(key)
+}
+
+func (c *Config) AsBool(key string) (bool, error) {
+	return c.rootSection().AsBool(key)
+}
+
+func (c *Config) AsInt(key string) (int, error) {
+	return c.rootSection().AsInt(key)
+}
+
+func (c *Config) AsFloat(key string) (float64, error) {
+	return c.rootSection().AsFloat(key)
+}
+
+func (c *Config) AsList(key string) []string {
+	return c.rootSection().AsList(key)
+}
+
+func (c *Config) ScalarsList() []string {
+	return c.rootSection().ScalarsList()
+}
+
+func (c *Config) DefaultsList() []string {
+	return c.rootSection().DefaultsList()
+}
+
+func (c *Config) DefaultValuesMap() map[string]any {
+	return c.rootSection().DefaultValuesMap()
+}
+
+func (c *Config) ExtraValuesList() []string {
+	return c.rootSection().ExtraValuesList()
+}
+
+func (c *Config) Created() bool {
+	return c.rootSection().Created()
+}
+
+func (c *Config) SetAny(key string, value any) error {
+	return c.rootSection().SetAny(key, value)
+}
+
+func (c *Config) Set(key, value string) {
+	c.rootSection().Set(key, value)
+}
+
+func (c *Config) Delete(key string) bool {
+	return c.rootSection().Delete(key)
+}
+
 func (s *Section) Subsection(name string) *Section {
 	if s == nil || s.n == nil {
 		return &Section{n: newSectionNode(name, nil, 0), main: s.main}
